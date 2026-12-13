@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0f">
+<title>Layar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e11d48'/%3E%3Cpath d='M24 18v28l22-14z' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0b0b0f;
+    --panel: #16161d;
+    --text: #f5f5f7;
+    --muted: #a1a1aa;
+    --accent: #e11d48;
+    --radius: 6px;
+    --card-w: clamp(150px, 18vw, 260px);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { min-height: 100vh; overflow-x: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  a { color: inherit; }
+
+  /* ---------- header ---------- */
+  header {
+    position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; align-items: center; gap: 24px;
+    padding: 14px 4vw; background: linear-gradient(#0b0b0fee, #0b0b0f00); transition: background .3s;
+  }
+  header.solid { background: #0b0b0f; }
+  .logo { font-weight: 900; letter-spacing: .12em; font-size: 26px; color: var(--accent); text-decoration: none; }
+  nav { display: flex; gap: 18px; font-size: 14px; }
+  nav button { background: none; border: 0; padding: 4px 0; color: var(--muted); }
+  nav button.active, nav button:hover { color: var(--text); }
+  .spacer { flex: 1; }
+  .search { display: flex; align-items: center; gap: 6px; background: #00000080; border: 1px solid #ffffff30;
+    border-radius: 4px; padding: 4px 8px; }
+  .search input { background: none; border: 0; outline: 0; color: var(--text); width: 160px; font-size: 14px; }
+  .icon-btn { background: none; border: 1px solid #ffffff30; border-radius: 4px; padding: 5px 10px; font-size: 13px; }
+  .icon-btn:hover { background: #ffffff18; }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; height: min(78vh, 56vw); min-height: 380px; display: flex; align-items: flex-end;
+    padding: 0 4vw 9vh; background: #111 center/cover no-repeat; }
+  .hero::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, #0b0b0fe6 0%, #0b0b0f66 45%, transparent 70%),
+                linear-gradient(0deg, var(--bg) 0%, transparent 35%); }
+  .hero-inner { position: relative; z-index: 1; max-width: 560px; }
+  .hero h1 { font-size: clamp(30px, 5vw, 60px); margin: 0 0 10px; line-height: 1.05; }
+  .hero p { color: #d4d4d8; font-size: clamp(14px, 1.3vw, 17px); line-height: 1.45; margin: 0 0 20px; }
+  .tag { display: inline-block; font-size: 12px; letter-spacing: .15em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 8px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 4px; padding: 10px 22px;
+    font-weight: 600; font-size: 16px; margin-right: 8px; }
+  .btn-play { background: #fff; color: #000; }
+  .btn-play:hover { background: #ffffffcc; }
+  .btn-sec { background: #6d6d6eb3; color: #fff; }
+  .btn-sec:hover { background: #6d6d6e80; }
+
+  /* ---------- rows ---------- */
+  main { position: relative; z-index: 2; margin-top: -6vh; padding-bottom: 60px; }
+  main.no-hero { margin-top: 0; padding-top: 90px; }
+  .row { margin: 0 0 3vw; }
+  .row h2 { font-size: clamp(16px, 1.5vw, 21px); margin: 0 4vw 10px; display: flex; align-items: baseline; gap: 10px; }
+  .row h2 small { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .row-wrap { position: relative; }
+  .track { display: flex; gap: 8px; overflow-x: auto; scroll-behavior: smooth; padding: 6px 4vw 18px;
+    scrollbar-width: none; scroll-snap-type: x proximity; }
+  .track::-webkit-scrollbar { display: none; }
+  .arrow { position: absolute; top: 6px; bottom: 18px; width: 4vw; min-width: 28px; border: 0; z-index: 3;
+    background: #0b0b0fb0; font-size: 28px; opacity: 0; transition: opacity .2s; }
+  .row-wrap:hover .arrow { opacity: 1; }
+  .arrow.l { left: 0; } .arrow.r { right: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-w), 1fr)); gap: 14px 8px;
+    padding: 0 4vw; }
+
+  .card { position: relative; flex: 0 0 var(--card-w); aspect-ratio: 16/9; border-radius: var(--radius);
+    overflow: hidden; background: var(--panel); border: 0; padding: 0; scroll-snap-align: start;
+    transition: transform .2s, box-shadow .2s; text-align: left; }
+  .card:hover, .card:focus-visible { transform: scale(1.06); z-index: 2; box-shadow: 0 10px 30px #000c; outline: none; }
+  .card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding: 12px; text-align: center; font-weight: 700; font-size: 15px; }
+  .card .meta { position: absolute; inset: auto 0 0 0; padding: 22px 10px 8px; font-size: 13px; font-weight: 600;
+    background: linear-gradient(transparent, #000d); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .meta span { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+  .card .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #ffffff40; }
+  .card .bar i { display: block; height: 100%; background: var(--accent); }
+  .card .fav { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%;
+    border: 1px solid #fff9; background: #000a; font-size: 15px; line-height: 1; opacity: 0; transition: opacity .2s; }
+  .card:hover .fav, .card:focus-within .fav, .card .fav.on { opacity: 1; }
+  .card .badge { position: absolute; top: 6px; left: 6px; font-size: 10px; font-weight: 700; letter-spacing: .05em;
+    background: #000b; padding: 2px 6px; border-radius: 3px; color: #fbbf24; }
+
+  .empty { margin: 0 4vw 30px; padding: 26px; border: 1px dashed #ffffff30; border-radius: 10px; color: #d4d4d8;
+    line-height: 1.6; }
+  .empty code { background: #ffffff14; padding: 1px 5px; border-radius: 4px; }
+
+  /* ---------- player ---------- */
+  #player { position: fixed; inset: 0; z-index: 50; background: #000; display: none; }
+  #player.open { display: block; }
+  #player video { width: 100%; height: 100%; background: #000; }
+  .p-top { position: absolute; inset: 0 0 auto 0; display: flex; align-items: center; gap: 14px; padding: 14px 18px;
+    background: linear-gradient(#000c, transparent); transition: opacity .3s; z-index: 2; }
+  #player.idle .p-top { opacity: 0; pointer-events: none; }
+  .p-top .t { font-weight: 600; font-size: 18px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p-msg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 520px;
+    background: #16161df2; padding: 22px 26px; border-radius: 10px; line-height: 1.5; display: none; z-index: 3; }
+  .p-msg.show { display: block; }
+  .p-next { position: absolute; right: 24px; bottom: 90px; z-index: 3; display: none; }
+  .p-next.show { display: inline-flex; }
+  .toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: #27272a; color: #fff;
+    padding: 10px 18px; border-radius: 6px; font-size: 14px; z-index: 60; opacity: 0; transition: opacity .3s;
+    pointer-events: none; }
+  .toast.show { opacity: 1; }
+
+  /* ---------- settings dialog ---------- */
+  dialog { background: var(--panel); color: var(--text); border: 1px solid #ffffff20; border-radius: 12px;
+    max-width: 560px; width: calc(100% - 32px); padding: 24px; }
+  dialog::backdrop { background: #000a; }
+  dialog h3 { margin-top: 0; }
+  dialog label { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; line-height: 1.4; }
+  dialog p { color: #d4d4d8; line-height: 1.5; font-size: 14px; }
+
+  footer { color: #71717a; font-size: 12px; padding: 0 4vw 40px; line-height: 1.6; }
+
+  @media (max-width: 700px) {
+    nav { display: none; }
+    .search input { width: 90px; }
+    header { gap: 10px; }
+    .arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header id="hdr">
+  <a class="logo" href="#" id="home-link">LAYAR</a>
+  <nav>
+    <button data-view="home" class="active">Home</button>
+    <button data-view="library">Library</button>
+    <button data-view="mylist">My List</button>
+  </nav>
+  <div class="spacer"></div>
+  <label class="search" title="Search (/)">
+    <span aria-hidden="true">&#128269;</span>
+    <input id="q" type="search" placeholder="Search" aria-label="Search">
+  </label>
+  <button class="icon-btn" id="open-files" title="Play video files from this device">+ Files</button>
+  <button class="icon-btn" id="open-settings" title="Settings" aria-label="Settings">&#9881;</button>
+  <input type="file" id="file-input" accept="video/*,.mkv,.vtt" multiple hidden>
+</header>
+
+<section class="hero" id="hero" hidden>
+  <div class="hero-inner">
+    <div class="tag" id="hero-tag"></div>
+    <h1 id="hero-title"></h1>
+    <p id="hero-desc"></p>
+    <button class="btn btn-play" id="hero-play">&#9654; Play</button>
+    <button class="btn btn-sec" id="hero-fav">+ My List</button>
+  </div>
+</section>
+
+<main id="main"></main>
+
+<footer>
+  Layar plays videos from your own server folder or from this device.
+  Sample films are Blender Foundation open movies (CC BY), streamed from Wikimedia Commons.
+</footer>
+
+<div id="player" aria-hidden="true">
+  <div class="p-top">
+    <button class="icon-btn" id="p-back">&larr; Back</button>
+    <div class="t" id="p-title"></div>
+  </div>
+  <video id="video" controls playsinline preload="metadata"></video>
+  <div class="p-msg" id="p-msg"></div>
+  <button class="btn btn-play p-next" id="p-next">Next &#9654;</button>
+</div>
+
+<dialog id="settings">
+  <h3>Settings</h3>
+  <label><input type="checkbox" id="s-demo"> <span>Show the sample open movies row</span></label>
+  <label><input type="checkbox" id="s-autoplay"> <span>Play the next video in a row automatically</span></label>
+  <p id="s-source"></p>
+  <p>Watch progress and My List are kept in this browser only.</p>
+  <button class="btn btn-sec" id="s-clear">Clear watch history</button>
+  <button class="btn btn-play" id="s-close">Done</button>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+(() => {
+  // ------------------------------------------------------------------ config
+  const MEDIA_ROOT = "media/";          // nginx serves the media folder here as a JSON listing
+  const MANIFEST = "library.json";      // optional hand-written catalogue (see README)
+  const VIDEO_EXT = ["mp4", "m4v", "webm", "mov", "mkv", "ogv"];
+  const IMAGE_EXT = ["jpg", "jpeg", "png", "webp"];
+  const MAX_DEPTH = 4;
+
+  // Openly licensed sample films (Blender Foundation, CC BY). Several sources per film:
+  // the player falls back to the next one if a source fails.
+  const W = "https://upload.wikimedia.org/wikipedia/commons";
+  const SAMPLES = [
+    { title: "Big Buck Bunny", year: 2008,
+      desc: "A giant rabbit takes on three bullying rodents. Blender Foundation, CC BY 3.0.",
+      file: "c/c0/Big_Buck_Bunny_4K.webm" },
+    { title: "Sintel", year: 2010,
+      desc: "A lonely girl searches for the baby dragon she raised. Blender Foundation, CC BY 3.0.",
+      file: "f/f1/Sintel_movie_4K.webm" },
+    { title: "Tears of Steel", year: 2012,
+      desc: "Sci-fi short about a group of warriors and scientists in Amsterdam. Blender Foundation, CC BY 3.0.",
+      file: "1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm" },
+  ].map(s => {
+    const name = s.file.split("/").pop();
+    return {
+      id: "sample:" + name, title: s.title, year: s.year, desc: s.desc, row: "Open movies", sample: true,
+      sources: [
+        `${W}/transcoded/${s.file}/${name}.720p.vp9.webm`,
+        `${W}/transcoded/${s.file}/${name}.480p.vp9.webm`,
+        `${W}/${s.file}`,
+      ],
+      poster: `${W}/thumb/${s.file}/1280px--${name}.jpg`,
+    };
+  });
+
+  // ------------------------------------------------------------------ state
+  const $ = s => document.querySelector(s);
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem("layar." + k)) ?? d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("layar." + k, JSON.stringify(v)); } catch {} },
+  };
+  const settings = Object.assign({ demo: true, autoplay: true }, store.get("settings", {}));
+  let progress = store.get("progress", {});   // id -> { t, d, at }
+  let favs = new Set(store.get("favs", []));
+  let rows = [];          // [{ name, items, note }]
+  let localItems = [];    // files picked from this device (session only)
+  let sourceNote = "";
+  let view = "home";
+  const byId = new Map();
+
+  // ------------------------------------------------------------------ helpers
+  const ext = n => (n.split(".").pop() || "").toLowerCase();
+  const base = n => n.replace(/\.[^.]+$/, "");
+  const enc = p => p.split("/").map(encodeURIComponent).join("/");
+  function cleanTitle(name) {
+    let t = base(name).replace(/[._]+/g, " ");
+    const year = (t.match(/\b(19[2-9]\d|20[0-4]\d)\b/) || [])[1];
+    t = t.replace(/\[[^\]]*\]|\([^)]*\)/g, " ")
+         .replace(/\b(2160p|1080p|720p|480p|4k|uhd|hdr|x26[45]|h ?26[45]|hevc|web(-?dl|rip)?|bluray|brrip|dvdrip|aac|ac3|ddp?5 1|yify|rarbg)\b.*$/i, "")
+         .replace(/\b(19[2-9]\d|20[0-4]\d)\b\s*$/, "")
+         .replace(/\s+/g, " ").trim();
+    return { title: t || base(name), year };
+  }
+  function fmtTime(s) {
+    s = Math.floor(s || 0);
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+    return h ? `${h}h ${m}m` : `${m}m`;
+  }
+  function el(tag, attrs = {}, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") e.className = v;
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+      else if (v !== undefined && v !== null) e.setAttribute(k, v);
+    }
+    for (const k of kids) if (k != null) e.append(k);
+    return e;
+  }
+  function hue(str) { let h = 0; for (const c of str) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+  let toastTimer;
+  function toast(msg) {
+    const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2500);
+  }
+
+  // ------------------------------------------------------------------ loading the library
+  async function listDir(path) {
+    const r = await fetch(MEDIA_ROOT + enc(path), { headers: { Accept: "application/json" }, cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    if (!Array.isArray(data)) throw new Error("not a listing");
+    return data.filter(e => e.name && !e.name.startsWith("."));
+  }
+
+  // Collect videos below `path`. Pictures and .vtt files next to a video are used as its poster
+  // and subtitles; poster.jpg / folder.jpg in a folder is used for every video in it.
+  async function collect(path, depth, out, label) {
+    let entries;
+    try { entries = await listDir(path); } catch { return; }
+    const files = entries.filter(e => e.type === "file").map(e => e.name);
+    const dirs = entries.filter(e => e.type === "directory").map(e => e.name).sort(naturalSort);
+    const lower = new Map(files.map(f => [f.toLowerCase(), f]));
+    const folderPoster = ["poster", "folder", "cover", "fanart"].flatMap(b => IMAGE_EXT.map(x => `${b}.${x}`))
+      .map(n => lower.get(n)).find(Boolean);
+    for (const f of files.filter(f => VIDEO_EXT.includes(ext(f))).sort(naturalSort)) {
+      const b = base(f).toLowerCase();
+      const poster = IMAGE_EXT.flatMap(x => [`${b}.${x}`, `${b}-poster.${x}`, `${b}-thumb.${x}`])
+        .map(n => lower.get(n)).find(Boolean) || folderPoster;
+      const subs = files.filter(s => ext(s) === "vtt" && s.toLowerCase().startsWith(b + "."))
+        .map(s => ({ src: MEDIA_ROOT + enc(path + s), lang: s.slice(b.length + 1, -4) || "en" }));
+      const { title, year } = cleanTitle(f);
+      out.push({
+        id: "media:" + path + f, title, year, sub: label || "", local: false,
+        sources: [MEDIA_ROOT + enc(path + f)], poster: poster ? MEDIA_ROOT + enc(path + poster) : null,
+        subs, mkv: ext(f) === "mkv",
+      });
+    }
+    if (depth < MAX_DEPTH)
+      for (const d of dirs) await collect(path + d + "/", depth + 1, out, label ? `${label} · ${d}` : d);
+  }
+  const naturalSort = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+
+  async function loadServerMedia() {
+    let top;
+    try { top = await listDir(""); } catch { return null; }
+    const result = [];
+    const loose = [];
+    await collect("", MAX_DEPTH, loose);   // files directly in the media folder only
+    if (loose.length) result.push({ name: "My Library", items: loose });
+    for (const d of top.filter(e => e.type === "directory").map(e => e.name).sort(naturalSort)) {
+      const items = [];
+      // Treat the top-level folder as the row; show sub-folder names (e.g. a show and season) under each title.
+      const sub = [];
+      await collect(d + "/", 1, sub, "");
+      for (const it of sub) items.push(it);
+      if (items.length) result.push({ name: d, items });
+    }
+    return result;
+  }
+
+  async function loadManifest() {
+    try {
+      const r = await fetch(MANIFEST, { cache: "no-store" });
+      if (!r.ok) return null;
+      const list = await r.json();
+      const groups = new Map();
+      for (const [i, m] of list.entries()) {
+        if (!m || !m.src) continue;
+        const srcs = Array.isArray(m.src) ? m.src : [m.src];
+        const item = {
+          id: "manifest:" + srcs[0], title: m.title || cleanTitle(srcs[0].split("/").pop()).title,
+          year: m.year, desc: m.description, sources: srcs, poster: m.poster || null, sub: m.subtitle || "",
+          subs: (m.subtitles || []).map(s => typeof s === "string" ? { src: s, lang: "en" } : s), order: i,
+        };
+        const row = m.row || "My Library";
+        if (!groups.has(row)) groups.set(row, []);
+        groups.get(row).push(item);
+      }
+      return [...groups].map(([name, items]) => ({ name, items }));
+    } catch { return null; }
+  }
+
+  async function load() {
+    $("#main").replaceChildren(el("div", { class: "empty" }, "Loading your library…"));
+    const [server, manifest] = await Promise.all([loadServerMedia(), loadManifest()]);
+    rows = [];
+    if (manifest) rows.push(...manifest);
+    if (server) rows.push(...server);
+    sourceNote = server
+      ? "Library: reading the server's media folder."
+      : manifest ? "Library: reading library.json." : "Library: no media folder found (see README).";
+    if (!server && !manifest) rows.noLibrary = true;
+    render();
+  }
+
+  // ------------------------------------------------------------------ rendering
+  function allRows() {
+    const out = [];
+    const cw = Object.entries(progress)
+      .filter(([id, p]) => byId.has(id) && p.t > 20 && p.t < p.d * 0.95)
+      .sort((a, b) => b[1].at - a[1].at).map(([id]) => byId.get(id));
+    if (cw.length) out.push({ name: "Continue Watching", items: cw, virtual: true });
+    if (localItems.length) out.push({ name: "On this device", items: localItems, note: "until you close this tab" });
+    out.push(...rows);
+    if (settings.demo) out.push({ name: "Open movies", items: SAMPLES, note: "Blender Foundation · CC BY" });
+    return out;
+  }
+
+  function indexItems() {
+    byId.clear();
+    for (const r of [...rows, { items: localItems }, { items: SAMPLES }])
+      for (const it of r.items) byId.set(it.id, it);
+  }
+
+  function card(item, list) {
+    const p = progress[item.id];
+    const h = hue(item.title);
+    const c = el("button", { class: "card", "aria-label": `Play ${item.title}`,
+      style: `background:linear-gradient(135deg,hsl(${h} 45% 22%),hsl(${(h + 60) % 360} 50% 12%))`,
+      onclick: () => play(item, list) });
+    const ph = el("div", { class: "ph" }, item.title);
+    c.append(ph);
+    const img = el("img", { alt: "", loading: "lazy" });
+    img.addEventListener("load", () => { ph.remove(); });
+    img.addEventListener("error", () => { img.remove(); });
+    if (item.poster) { img.src = item.poster; c.prepend(img); }
+    else if (!item.sample) { c.prepend(img); thumbs.request(item, img); }
+    const sub = [item.sub, item.year, p && p.d ? `${fmtTime(p.d - p.t)} left` : null].filter(Boolean).join(" · ");
+    c.append(el("div", { class: "meta" }, item.title, sub ? el("span", {}, sub) : null));
+    if (p && p.d) c.append(el("div", { class: "bar" }, el("i", { style: `width:${Math.min(100, p.t / p.d * 100)}%` })));
+    if (item.mkv) c.append(el("div", { class: "badge", title: "MKV may not play in every browser" }, "MKV"));
+    if (!item.local) {
+      const fav = el("span", { class: "fav" + (favs.has(item.id) ? " on" : ""), role: "button", tabindex: "0",
+        title: "My List" }, favs.has(item.id) ? "✓" : "+");
+      const toggle = e => { e.stopPropagation(); e.preventDefault(); toggleFav(item); };
+      fav.addEventListener("click", toggle);
+      fav.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") toggle(e); });
+      c.append(fav);
+    }
+    return c;
+  }
+
+  function rowEl(r) {
+    const track = el("div", { class: "track" }, ...r.items.map(it => card(it, r.items)));
+    const scroll = d => track.scrollBy({ left: d * track.clientWidth * 0.85 });
+    return el("section", { class: "row" },
+      el("h2", {}, r.name, r.note ? el("small", {}, r.note) : null),
+      el("div", { class: "row-wrap" },
+        el("button", { class: "arrow l", "aria-label": "Scroll left", onclick: () => scroll(-1) }, "‹"),
+        track,
+        el("button", { class: "arrow r", "aria-label": "Scroll right", onclick: () => scroll(1) }, "›")));
+  }
+
+  function gridEl(title, items, emptyMsg) {
+    const s = el("section", { class: "row" }, el("h2", {}, title, el("small", {}, `${items.length} titles`)));
+    s.append(items.length ? el("div", { class: "grid" }, ...items.map(it => card(it, items)))
+                          : el("div", { class: "empty" }, emptyMsg));
+    return s;
+  }
+
+  function emptyLibraryHelp() {
+    const box = el("div", { class: "empty" });
+    box.innerHTML = `<b>No videos from your server yet.</b><br>
+      Put video files (MP4/H.264 plays everywhere) in the media folder you mounted for Layar,
+      one sub-folder per row, e.g. <code>Movies/</code>, <code>Shows/My Show/Season 1/</code>.
+      A <code>poster.jpg</code> or <code>Movie Name.jpg</code> next to a video becomes its picture,
+      and <code>Movie Name.en.vtt</code> becomes its subtitles. Reload this page after adding files.
+      You can also press <b>+ Files</b> to play videos from this device.`;
+    return box;
+  }
+
+  function render() {
+    indexItems();
+    const main = $("#main");
+    const q = $("#q").value.trim().toLowerCase();
+    const hero = $("#hero");
+    main.replaceChildren();
+    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.view === view && !q));
+
+    if (q) {
+      const seen = new Set();
+      const hits = allRows().flatMap(r => r.items).filter(it => {
+        if (seen.has(it.id)) return false; seen.add(it.id);
+        return `${it.title} ${it.sub || ""} ${it.year || ""}`.toLowerCase().includes(q);
+      });
+      hero.hidden = true; main.classList.add("no-hero");
+      main.append(gridEl(`Results for “${$("#q").value.trim()}”`, hits, "Nothing matches that search."));
+      return;
+    }
+    if (view === "mylist") {
+      hero.hidden = true; main.classList.add("no-hero");
+      main.append(gridEl("My List", [...favs].map(id => byId.get(id)).filter(Boolean),
+        "Press + on any title to add it here."));
+      return;
+    }
+    if (view === "library") {
+      hero.hidden = true; main.classList.add("no-hero");
+      const lib = [...localItems, ...rows.flatMap(r => r.items)];
+      main.append(gridEl("Library", lib, ""));
+      if (!lib.length) main.lastChild.lastChild.replaceWith(emptyLibraryHelp());
+      return;
+    }
+
+    const list = allRows();
+    const pick = pickHero(list);
+    if (pick) {
+      hero.hidden = false; main.classList.remove("no-hero");
+      showHero(pick.item, pick.list);
+    } else { hero.hidden = true; main.classList.add("no-hero"); }
+    if (rows.noLibrary || !rows.length) main.append(emptyLibraryHelp());
+    for (const r of list) main.append(rowEl(r));
+  }
+
+  let heroPick = null;
+  function pickHero(list) {
+    const pool = list.filter(r => !r.virtual).flatMap(r => r.items.map(item => ({ item, list: r.items })));
+    if (!pool.length) return null;
+    if (heroPick && pool.some(p => p.item.id === heroPick.item.id)) return heroPick;
+    const withPoster = pool.filter(p => p.item.poster && !p.item.sample);
+    const from = withPoster.length ? withPoster : pool.filter(p => !p.item.sample).length ? pool.filter(p => !p.item.sample) : pool;
+    heroPick = from[Math.floor(Math.random() * from.length)];
+    return heroPick;
+  }
+  function showHero(item, list) {
+    const hero = $("#hero");
+    const h = hue(item.title);
+    const glow = `radial-gradient(circle at 70% 30%, hsl(${h} 50% 30%), #0b0b0f 70%)`;
+    hero.style.background = item.poster
+      ? `url("${item.poster.replace(/"/g, "%22")}") center/cover no-repeat, ${glow}` : glow;
+    $("#hero-tag").textContent = item.sample ? "Open movie" : (item.sub || "From your library");
+    $("#hero-title").textContent = item.title;
+    const p = progress[item.id];
+    $("#hero-desc").textContent = item.desc ||
+      [item.year, p && p.d ? `${fmtTime(p.d - p.t)} left` : null].filter(Boolean).join(" · ");
+    $("#hero-play").textContent = p && p.t > 20 && p.t < p.d * 0.95 ? "▶ Resume" : "▶ Play";
+    $("#hero-play").onclick = () => play(item, list);
+    $("#hero-fav").textContent = favs.has(item.id) ? "✓ My List" : "+ My List";
+    $("#hero-fav").onclick = () => toggleFav(item);
+  }
+
+  function toggleFav(item) {
+    if (favs.has(item.id)) { favs.delete(item.id); toast(`Removed “${item.title}” from My List`); }
+    else { favs.add(item.id); toast(`Added “${item.title}” to My List`); }
+    store.set("favs", [...favs]);
+    render();
+  }
+
+  // ------------------------------------------------------------------ thumbnails from a video frame
+  const thumbs = (() => {
+    const cache = new Map();
+    const queue = [];
+    let busy = 0;
+    const io = new IntersectionObserver(entries => {
+      for (const e of entries) if (e.isIntersecting) { io.unobserve(e.target); queue.push(e.target); }
+      pump();
+    }, { rootMargin: "300px" });
+    function pump() {
+      while (busy < 2 && queue.length) {
+        const img = queue.shift();
+        const item = img._item;
+        if (cache.has(item.id)) { img.src = cache.get(item.id); continue; }
+        busy++;
+        grab(item.sources[0]).then(url => { if (url) { cache.set(item.id, url); img.src = url; } })
+          .finally(() => { busy--; pump(); });
+      }
+    }
+    function grab(src) {
+      return new Promise(resolve => {
+        const v = document.createElement("video");
+        v.muted = true; v.preload = "metadata"; v.src = src;
+        const done = url => { clearTimeout(timer); v.removeAttribute("src"); v.load(); resolve(url); };
+        const timer = setTimeout(() => done(null), 15000);
+        v.addEventListener("loadedmetadata", () => { v.currentTime = Math.min(60, (v.duration || 20) * 0.1); });
+        v.addEventListener("seeked", () => {
+          try {
+            const c = document.createElement("canvas");
+            c.width = 480; c.height = Math.round(480 * (v.videoHeight / v.videoWidth || 9 / 16));
+            c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+            done(c.toDataURL("image/jpeg", 0.7));
+          } catch { done(null); }
+        }, { once: true });
+        v.addEventListener("error", () => done(null));
+      });
+    }
+    return {
+      request(item, img) {
+        img._item = item;
+        if (cache.has(item.id)) img.src = cache.get(item.id); else io.observe(img);
+      },
+    };
+  })();
+
+  // ------------------------------------------------------------------ player
+  const video = $("#video");
+  let current = null, currentList = null, srcIndex = 0, lastSave = 0, idleTimer;
+
+  function play(item, list) {
+    current = item; currentList = list || [item]; srcIndex = 0;
+    $("#p-title").textContent = item.sub ? `${item.title} · ${item.sub}` : item.title;
+    $("#p-msg").classList.remove("show");
+    $("#p-next").classList.remove("show");
+    video.querySelectorAll("track").forEach(t => t.remove());
+    for (const [i, s] of (item.subs || []).entries())
+      video.append(el("track", { kind: "subtitles", src: s.src, srclang: s.lang.slice(0, 2), label: s.lang, default: i === 0 ? "" : null }));
+    video.poster = item.poster || "";
+    loadSource();
+    $("#player").classList.add("open");
+    $("#player").setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+    poke();
+  }
+  function loadSource() {
+    video.src = current.sources[srcIndex];
+    const p = progress[current.id];
+    video.addEventListener("loadedmetadata", () => {
+      if (p && p.t > 20 && p.t < video.duration * 0.95) { video.currentTime = p.t; toast(`Resuming at ${fmtTime(p.t)}`); }
+    }, { once: true });
+    video.play().catch(() => {});
+  }
+  video.addEventListener("error", () => {
+    if (!current || !video.getAttribute("src")) return;
+    if (srcIndex + 1 < current.sources.length) { srcIndex++; loadSource(); return; }
+    const m = $("#p-msg");
+    m.textContent = current.mkv || /\.(mkv|mov)$/i.test(current.sources[0])
+      ? "This browser can't play this file. MKV/MOV files often use codecs (HEVC, AC3, DTS) that browsers don't support. Convert it to MP4 (H.264 + AAC) or watch it in Jellyfin."
+      : "This video couldn't be loaded. Check that the file is still there and that the server is reachable.";
+    m.classList.add("show");
+  });
+  function saveProgress(force) {
+    if (!current || current.local || !video.duration || !isFinite(video.duration)) return;
+    const now = Date.now();
+    if (!force && now - lastSave < 5000) return;
+    lastSave = now;
+    progress[current.id] = { t: video.currentTime, d: video.duration, at: now };
+    store.set("progress", progress);
+  }
+  video.addEventListener("timeupdate", () => saveProgress(false));
+  video.addEventListener("pause", () => saveProgress(true));
+  video.addEventListener("ended", () => {
+    saveProgress(true);
+    const next = nextItem();
+    if (!next) return;
+    if (settings.autoplay) { toast(`Up next: ${next.title}`); setTimeout(() => current && play(next, currentList), 1500); }
+    else $("#p-next").classList.add("show");
+  });
+  function nextItem() {
+    const i = currentList.findIndex(x => x.id === current.id);
+    return i >= 0 && i + 1 < currentList.length ? currentList[i + 1] : null;
+  }
+  $("#p-next").onclick = () => { const n = nextItem(); if (n) play(n, currentList); };
+  function closePlayer() {
+    saveProgress(true);
+    video.pause(); video.removeAttribute("src"); video.load();
+    current = null;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    $("#player").classList.remove("open");
+    $("#player").setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+    render();
+  }
+  $("#p-back").onclick = closePlayer;
+  function poke() {
+    $("#player").classList.remove("idle");
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => !video.paused && $("#player").classList.add("idle"), 3000);
+  }
+  $("#player").addEventListener("mousemove", poke);
+  $("#player").addEventListener("touchstart", poke, { passive: true });
+
+  document.addEventListener("keydown", e => {
+    if ($("#settings").open) return;
+    const typing = e.target.matches("input, textarea");
+    if (!$("#player").classList.contains("open")) {
+      if (e.key === "/" && !typing) { e.preventDefault(); $("#q").focus(); }
+      if (e.key === "Escape" && typing) { $("#q").value = ""; $("#q").blur(); render(); }
+      return;
+    }
+    poke();
+    const k = e.key.toLowerCase();
+    if (k === "escape" && !document.fullscreenElement) closePlayer();
+    else if (k === " " || k === "k") { e.preventDefault(); video.paused ? video.play() : video.pause(); }
+    else if (k === "arrowright" || k === "l") { e.preventDefault(); video.currentTime += 10; }
+    else if (k === "arrowleft" || k === "j") { e.preventDefault(); video.currentTime -= 10; }
+    else if (k === "arrowup") { e.preventDefault(); video.volume = Math.min(1, video.volume + 0.1); }
+    else if (k === "arrowdown") { e.preventDefault(); video.volume = Math.max(0, video.volume - 0.1); }
+    else if (k === "m") video.muted = !video.muted;
+    else if (k === "f") document.fullscreenElement ? document.exitFullscreen() : $("#player").requestFullscreen?.();
+    else if (k === "n") { const n = nextItem(); if (n) play(n, currentList); }
+  });
+
+  // ------------------------------------------------------------------ local files
+  $("#open-files").onclick = () => $("#file-input").click();
+  $("#file-input").addEventListener("change", e => {
+    const files = [...e.target.files];
+    const vtts = files.filter(f => ext(f.name) === "vtt");
+    const added = files.filter(f => ext(f.name) !== "vtt").map(f => {
+      const { title, year } = cleanTitle(f.name);
+      const b = base(f.name).toLowerCase();
+      return {
+        id: "local:" + f.name + ":" + f.size, title, year, local: true, sub: "This device",
+        sources: [URL.createObjectURL(f)], poster: null, mkv: ext(f.name) === "mkv",
+        subs: vtts.filter(v => v.name.toLowerCase().startsWith(b + "."))
+          .map(v => ({ src: URL.createObjectURL(v), lang: v.name.slice(b.length + 1, -4) || "en" })),
+      };
+    });
+    localItems = [...added, ...localItems.filter(o => !added.some(a => a.id === o.id))];
+    e.target.value = "";
+    view = "home";
+    render();
+    if (added[0]) play(added[0], localItems);
+  });
+
+  // ------------------------------------------------------------------ nav, search, settings
+  document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+    view = b.dataset.view; $("#q").value = ""; render(); scrollTo(0, 0);
+  });
+  $("#home-link").onclick = e => { e.preventDefault(); view = "home"; $("#q").value = ""; heroPick = null; render(); scrollTo(0, 0); };
+  let qTimer;
+  $("#q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(render, 150); });
+  addEventListener("scroll", () => $("#hdr").classList.toggle("solid", scrollY > 40), { passive: true });
+
+  const dlg = $("#settings");
+  $("#open-settings").onclick = () => {
+    $("#s-demo").checked = settings.demo;
+    $("#s-autoplay").checked = settings.autoplay;
+    $("#s-source").textContent = sourceNote;
+    dlg.showModal();
+  };
+  $("#s-demo").onchange = e => { settings.demo = e.target.checked; store.set("settings", settings); render(); };
+  $("#s-autoplay").onchange = e => { settings.autoplay = e.target.checked; store.set("settings", settings); };
+  $("#s-clear").onclick = () => { progress = {}; store.set("progress", progress); toast("Watch history cleared"); render(); };
+  $("#s-close").onclick = () => dlg.close();
+
+  load();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# Layar on charizard: open http://charizard:8106 at home or over Tailscale.
+# Settings come from .env next to this file (see .env.example).
+services:
+  layar:
+    image: nginx:1.27-alpine
+    container_name: layar
+    ports:
+      - "${LAYAR_PORT:-8106}:80"
+    volumes:
+      - ./index.html:/usr/share/nginx/html/index.html:ro
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # optional hand-written catalogue; an empty [] file is fine
+      - ./library.json:/usr/share/nginx/html/library.json:ro
+      - ${MEDIA_DIR:-/mnt/storage/media}:/media:ro
+    restart: unless-stopped
